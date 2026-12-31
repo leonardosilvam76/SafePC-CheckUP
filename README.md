@@ -8,7 +8,7 @@
 
 ![Cómo funciona SafePC-CheckUP](https://raw.githubusercontent.com/leonardosilvam76/SafePC-CheckUP/diagramas/diagrama-es.png)
 
-> **Versión 1.9** (diciembre de 2026). [Ver cambios](CHANGELOG.md). Empieza siempre con el modo `-SoloRevisar` y respalda tus archivos importantes.
+> **Versión 1.10** (diciembre de 2026). [Ver cambios](CHANGELOG.md). Empieza siempre con el modo `-SoloRevisar` y respalda tus archivos importantes.
 
 ## ¿Qué es?
 

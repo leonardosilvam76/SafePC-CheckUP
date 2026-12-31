@@ -12,7 +12,7 @@
 .PARAMETER InformeFinal
     Después de reiniciar, completa el informe final con el tiempo de arranque. No cambia nada.
 .NOTES
-    Versión 1.9 (diciembre de 2026). Los cambios de cada versión están en CHANGELOG.md.
+    Versión 1.10 (diciembre de 2026). Los cambios de cada versión están en CHANGELOG.md.
     Copyright (c) 2026 Leonardo César Silva Muñoz (github.com/leonardosilvam76).
     Licencia MIT. Consulta el archivo LICENSE.
 #>
@@ -29,7 +29,7 @@ if ("$($ExecutionContext.SessionState.LanguageMode)" -ne 'FullLanguage') {
     return
 }
 
-$script:Version = '1.9'
+$script:Version = '1.10'
 $script:ExtensionesPrecaucion = @()
 $script:ModoSoloRevisar = [bool]$SoloRevisar
 $script:Informe = New-Object 'System.Collections.Generic.List[string]'
@@ -1582,6 +1582,8 @@ function Get-FichaExtension {
         'dpadflhmiohjfhhaehelneimpllfbpcg' = @('TeraBox Download Assistant', 'PRECAUCIÓN', 'accede a todas las páginas, a las cookies y a las descargas')
         'gkojfkhlekighikafcpjkiklfbnlmeio' = @('Hola VPN', 'PRECAUCIÓN', 'VPN gratuita que ve por dónde navegas; fue nombrada en un informe de seguridad de 2015')
         'mjnbclmflcpookeapghfhapeffmpodij' = @('UltraSurf VPN', 'PRECAUCIÓN', 'VPN gratuita; su función Safe Browsing puede enviar a la empresa las direcciones que visitas')
+        'fbcohnmimjicjdomonkcbcpbpnhggkip' = @('MyJDownloader', 'PRECAUCIÓN', 'accede a todas las páginas y al tráfico; fue retirada de la tienda de Chrome')
+        'eccadcnpplfeojakfkjbpicbcndnaekc' = @('Gemini Watermark Remover (PureGemini)', 'REVISAR', 'trabaja dentro de Gemini y descarga archivos: consérvala solo si la usas')
         'jplgfhpmjnbigmhklmmbgecoobifkmpa' = @('Proton VPN', 'REVISAR', 'VPN conocida: tu navegación pasa por ella cuando está activa')
         'hnmpcagpplmpfojmgmnngilcnanddlhb' = @('Windscribe VPN', 'REVISAR', 'VPN conocida: accede a todas las páginas y tu navegación pasa por ella cuando está activa')
         'gighmmpiobklfepjocnamgkkbiglidom' = @('AdBlock', 'REVISAR', 'bloqueador conocido: necesita acceso a todas las páginas para quitar anuncios')
@@ -1680,29 +1682,36 @@ function Show-Navegadores {
     $perfiles = @(Get-PerfilesNavegador)
     $extensiones = @(Get-Extensiones $perfiles)
     $script:ExtensionesPrecaucion = @($extensiones | Where-Object { $_.Nivel -eq 'PRECAUCIÓN' -and (Test-NavegadorInstalado $_.Navegador $instalados) })
-    $sinLeer = @($extensiones | Where-Object { -not $_.Leida })
-    Write-Linea "Perfiles: $($perfiles.Count) | extensiones leídas: $($extensiones.Count - $sinLeer.Count) | sin leer: $($sinLeer.Count)"
+    # Los restos de navegadores desinstalados se muestran aparte y no se cuentan como activos.
+    $activas = @($extensiones | Where-Object { Test-NavegadorInstalado $_.Navegador $instalados })
+    $sinLeer = @($activas | Where-Object { -not $_.Leida })
+    Write-Linea "Perfiles: $($perfiles.Count) | extensiones leídas: $($activas.Count - $sinLeer.Count) | sin leer: $($sinLeer.Count)"
     foreach ($p in $perfiles) {
         $suyas = @($extensiones | Where-Object { $_.Navegador -eq $p.Navegador -and $_.Perfil -eq $p.Perfil } | Sort-Object @{ Expression = { @('PRECAUCIÓN', 'REVISAR', 'SIN DATOS', 'SIN ALERTAS').IndexOf($_.Nivel) } }, Nombre -Unique)
         $uso = 'sin fecha'; if ($p.Uso) { $uso = '{0:dd-MM-yyyy}' -f $p.Uso }
         $noLeidas = @($suyas | Where-Object { -not $_.Leida }).Count
         $detalle = "extensiones: $($suyas.Count - $noLeidas)"; if ($noLeidas -gt 0) { $detalle += " | sin leer: $noLeidas" }
         Write-Linea "$($p.Navegador) | perfil: $($p.Perfil) | último uso: $uso | $detalle"
-        if (-not (Test-NavegadorInstalado $p.Navegador $instalados)) { Write-Linea '    Windows no lo muestra como instalado: puede ser un resto de un navegador desinstalado.' }
         # El nombre visible puede ser el de una persona: se muestra en pantalla, pero no se guarda.
         if ($p.Etiqueta) { Write-Host "    Nombre en el navegador: $($p.Etiqueta)" }
         if ($p.Uso -and $p.Uso -lt (Get-Date).AddDays(-180)) { Write-Linea '    Sin uso hace más de 6 meses. Antes de eliminarlo, revisa si guarda favoritos o contraseñas.' 'Yellow' }
-        foreach ($x in $suyas) {
-            $color = 'Gray'; if ($x.Nivel -eq 'PRECAUCIÓN') { $color = 'Red' } elseif ($x.Nivel -ne 'SIN ALERTAS') { $color = 'Yellow' }
-            Write-Linea "    [$($x.Nivel)] $($x.Nombre)" $color
-            Write-Linea "        Por qué: $($x.Razon)."
-            if (-not $x.Leida) {
+        if (-not (Test-NavegadorInstalado $p.Navegador $instalados)) {
+            Write-Linea '    Windows no lo muestra como instalado: puede ser un resto de un navegador desinstalado.'
+            if ($suyas.Count -gt 0) { Write-Linea "    Extensiones guardadas ahí, que no se cuentan como activas: $(@($suyas | ForEach-Object { $_.Nombre -replace ' \([a-p]{32}\)$', '' }) -join ', ')." }
+            continue
+        }
+        foreach ($x in @($suyas | Where-Object { $_.Nivel -ne 'SIN ALERTAS' })) {
+            $color = 'Yellow'; if ($x.Nivel -eq 'PRECAUCIÓN') { $color = 'Red' }
+            Write-Linea "    [$($x.Nivel)] $($x.Nombre -replace ' \([a-p]{32}\)$', ''): $($x.Razon)." $color
+            if (-not $x.Leida -and ($x.Motivo -ne 'acceso bloqueado' -or $x.Registrada)) {
                 $estado = 'puede estar activa: confírmala en el navegador'
                 if ($x.Registrada) { $estado = 'figura en la configuración: confírmala en el navegador' }
                 elseif ($x.Motivo -eq 'sin archivos' -and $x.Registrada -eq $false) { $estado = 'no figura en la configuración: puede ser un resto' }
                 Write-Linea "        Lectura: $($x.Motivo) | $estado"
             }
         }
+        $bien = @($suyas | Where-Object { $_.Nivel -eq 'SIN ALERTAS' } | ForEach-Object { $_.Nombre -replace ' \([a-p]{32}\)$', '' })
+        if ($bien.Count -gt 0) { Write-Linea "    [SIN ALERTAS] $($bien -join ', ')" }
     }
     foreach ($n in $instalados) {
         $corto = $n -replace '^(Google|Microsoft|Mozilla) ', '' -replace ' (Stable|Browser|Internet Browser)$', ''
@@ -1711,17 +1720,17 @@ function Show-Navegadores {
     if ($sinLeer.Count -gt 0) {
         Write-Linea 'Hay extensiones que no se pudieron leer. No las borres por aparecer aquí: confírmalas en el menú Extensiones de cada perfil.' 'Yellow'
         if (@($sinLeer | Where-Object { $_.Motivo -eq 'acceso bloqueado' }).Count -gt 0) {
-            Write-Linea 'Acceso bloqueado: Windows negó la lectura. Puede ser el antivirus protegiendo los navegadores. No desactives esa protección para completar esta lista.'
+            Write-Linea "Acceso bloqueado en $(@($sinLeer | Where-Object { $_.Motivo -eq 'acceso bloqueado' }).Count) extensiones: Windows negó la lectura. Puede ser el antivirus protegiendo los navegadores. No desactives esa protección para completar esta lista."
         }
     }
-    if ($extensiones.Count -gt 0) {
+    if ($activas.Count -gt 0) {
         Write-Linea 'Qué significa cada nivel:'
         foreach ($g in @(
                 @('PRECAUCIÓN', 'mucho acceso o antecedentes publicados. Quítala si no la necesitas.'),
                 @('REVISAR', 'tiene acceso importante o conviene confirmar que la usas. Consérvala solo si la reconoces.'),
                 @('SIN DATOS', 'no se pudo evaluar. Busca su nombre en el menú Extensiones; si no la reconoces, quítala.'),
                 @('SIN ALERTAS', 'no se encontraron señales de riesgo. Puedes conservarla.'))) {
-            Write-Linea "  $($g[0]) ($(@($extensiones | Where-Object { $_.Nivel -eq $g[0] }).Count)): $($g[1])"
+            Write-Linea "  $($g[0]) ($(@($activas | Where-Object { $_.Nivel -eq $g[0] }).Count)): $($g[1])"
         }
         Write-Linea 'Es una orientación según sus permisos y antecedentes: no prueba que una extensión sea maliciosa ni garantiza que sea segura. Puede cambiar con una actualización.'
         Write-Linea 'Cada perfil tiene sus propias extensiones. Para quitar una, abre ese navegador, cambia al perfil indicado y entra al menú Extensiones.'

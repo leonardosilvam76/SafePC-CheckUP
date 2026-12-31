@@ -2,6 +2,14 @@
 
 Correcciones y mejoras suben el segundo número (1.1, 1.2). Los cambios grandes suben el primero (2.0).
 
+## 1.10 (diciembre de 2026)
+
+Lista de extensiones más corta y precisa.
+
+- Los restos de navegadores que Windows no muestra como instalados aparecen aparte y ya no se cuentan como extensiones activas ni de precaución.
+- Cada extensión ocupa una línea, las que no tienen alertas se agrupan y el aviso de acceso bloqueado se muestra una sola vez.
+- Reconoce dos extensiones más: MyJDownloader y Gemini Watermark Remover (PureGemini). Ya son 18.
+
 ## 1.9 (diciembre de 2026)
 
 Recomendaciones sobre las extensiones del navegador.

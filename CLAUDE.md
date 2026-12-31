@@ -108,7 +108,7 @@ Si el informe muestra menos de 16 GB, o la persona quiere trabajar con IA:
 ## Al modificar el código
 
 - Mantén la compatibilidad con Windows PowerShell 5.1.
-- Versión actual: 1.9. En cada modificación, sube el número en `$script:Version`, `.NOTES`, `Iniciar.bat`, `Informe-Final.bat`, los dos README y este archivo, y anota el cambio en `CHANGELOG.md`. Correcciones y mejoras: 1.1, 1.2. Cambios grandes: 2.0.
+- Versión actual: 1.10. En cada modificación, sube el número en `$script:Version`, `.NOTES`, `Iniciar.bat`, `Informe-Final.bat`, los dos README y este archivo, y anota el cambio en `CHANGELOG.md`. Correcciones y mejoras: 1.1, 1.2. Cambios grandes: 2.0.
 - Guarda `SafePC-CheckUP.ps1` en UTF-8 con BOM; sin él, los acentos se ven mal.
 - Todo cambio en el equipo pasa por `Invoke-Cambio`.
 - No subas la carpeta `informes`: contiene datos del equipo.

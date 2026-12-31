@@ -8,7 +8,7 @@
 
 ![How SafePC-CheckUP works](https://raw.githubusercontent.com/leonardosilvam76/SafePC-CheckUP/diagramas/diagram-en.png)
 
-> **Version 1.9** (December 2026). [See changes](CHANGELOG.md) (in Spanish). Always start with `-SoloRevisar` (check only) and back up your important files.
+> **Version 1.10** (December 2026). [See changes](CHANGELOG.md) (in Spanish). Always start with `-SoloRevisar` (check only) and back up your important files.
 
 > **Language:** the tool's on-screen messages are in Spanish for now. To approve a change, type `SI`. See the [short glossary](#on-screen-spanish).
 
