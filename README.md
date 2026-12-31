@@ -8,7 +8,7 @@
 
 ![Cómo funciona SafePC-CheckUP](https://raw.githubusercontent.com/leonardosilvam76/SafePC-CheckUP/diagramas/diagrama-es.png)
 
-> **Versión 1.8** (diciembre de 2026). [Ver cambios](CHANGELOG.md). Empieza siempre con el modo `-SoloRevisar` y respalda tus archivos importantes.
+> **Versión 1.9** (diciembre de 2026). [Ver cambios](CHANGELOG.md). Empieza siempre con el modo `-SoloRevisar` y respalda tus archivos importantes.
 
 ## ¿Qué es?
 
@@ -156,6 +156,7 @@ Claude Code lee `CLAUDE.md`, ejecuta solo el diagnóstico y explica el informe. 
 - Tiempo de los últimos arranques (requiere administrador).
 - Programas instalados que más ocupan y los que podrían ser innecesarios, no deseados u obsoletos.
 - Navegadores instalados, sus perfiles y las extensiones de cada perfil: Chrome, Edge, Brave, Vivaldi, Opera, Chromium, Yandex, Epic y Firefox.
+- Qué extensiones merecen precaución, cuáles conviene revisar y cuáles no muestran alertas, con la razón de cada una.
 - Tareas programadas y servicios que no son de Windows.
 - Programas de control remoto instalados y licencia de Windows.
 - Archivo hosts, proxy, DNS, escritorio remoto y cantidad de administradores.

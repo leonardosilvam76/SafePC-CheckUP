@@ -2,6 +2,17 @@
 
 Correcciones y mejoras suben el segundo número (1.1, 1.2). Los cambios grandes suben el primero (2.0).
 
+## 1.9 (diciembre de 2026)
+
+Recomendaciones sobre las extensiones del navegador.
+
+- Clasifica cada extensión en PRECAUCIÓN, REVISAR, SIN DATOS o SIN ALERTAS, y explica por qué.
+- Evalúa los permisos que pide: leer todas las páginas, cookies, historial, portapapeles, tráfico o controlar el navegador.
+- Reconoce 16 extensiones frecuentes por su identificador, aunque el antivirus impida leerlas.
+- Las extensiones con precaución aparecen también en "Problemas y soluciones", con su navegador y perfil.
+- Avisa si un perfil pertenece a un navegador que Windows no muestra como instalado.
+- Es una orientación: no quita extensiones ni afirma que una sea maliciosa.
+
 ## 1.8 (diciembre de 2026)
 
 Explica por qué no se pudo leer una extensión.

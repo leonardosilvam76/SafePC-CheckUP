@@ -8,7 +8,7 @@
 
 ![How SafePC-CheckUP works](https://raw.githubusercontent.com/leonardosilvam76/SafePC-CheckUP/diagramas/diagram-en.png)
 
-> **Version 1.8** (December 2026). [See changes](CHANGELOG.md) (in Spanish). Always start with `-SoloRevisar` (check only) and back up your important files.
+> **Version 1.9** (December 2026). [See changes](CHANGELOG.md) (in Spanish). Always start with `-SoloRevisar` (check only) and back up your important files.
 
 > **Language:** the tool's on-screen messages are in Spanish for now. To approve a change, type `SI`. See the [short glossary](#on-screen-spanish).
 
@@ -158,6 +158,7 @@ Claude Code reads `CLAUDE.md`, runs the check only, and explains the report. You
 - Recent startup times (requires administrator).
 - Installed programs that take up the most space, and those that may be unnecessary, unwanted, or outdated.
 - Installed browsers, their profiles, and the extensions in each profile: Chrome, Edge, Brave, Vivaldi, Opera, Chromium, Yandex, Epic, and Firefox.
+- Which extensions call for caution, which ones to review, and which show no warnings, with the reason for each.
 - Scheduled tasks and services that are not part of Windows.
 - Installed remote control programs and the Windows license.
 - Hosts file, proxy, DNS, remote desktop, and number of administrators.

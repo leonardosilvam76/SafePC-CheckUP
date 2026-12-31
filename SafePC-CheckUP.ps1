@@ -12,7 +12,7 @@
 .PARAMETER InformeFinal
     Después de reiniciar, completa el informe final con el tiempo de arranque. No cambia nada.
 .NOTES
-    Versión 1.8 (diciembre de 2026). Los cambios de cada versión están en CHANGELOG.md.
+    Versión 1.9 (diciembre de 2026). Los cambios de cada versión están en CHANGELOG.md.
     Copyright (c) 2026 Leonardo César Silva Muñoz (github.com/leonardosilvam76).
     Licencia MIT. Consulta el archivo LICENSE.
 #>
@@ -29,7 +29,8 @@ if ("$($ExecutionContext.SessionState.LanguageMode)" -ne 'FullLanguage') {
     return
 }
 
-$script:Version = '1.8'
+$script:Version = '1.9'
+$script:ExtensionesPrecaucion = @()
 $script:ModoSoloRevisar = [bool]$SoloRevisar
 $script:Informe = New-Object 'System.Collections.Generic.List[string]'
 $script:Cambios = New-Object 'System.Collections.Generic.List[object]'
@@ -1573,17 +1574,49 @@ function Read-Manifiesto {
     catch { return [pscustomobject]@{ Datos = $null; Motivo = 'formato no reconocido' } }
 }
 
-function Get-NombreConocido {
-    # Extensiones frecuentes, para reconocerlas aunque no se puedan leer.
+function Get-FichaExtension {
+    # Extensiones frecuentes, por identificador: nombre, nivel y razón. Revisado en diciembre de 2026.
+    # El nivel describe acceso y antecedentes publicados. No afirma que una extensión sea maliciosa.
     param([string]$Id)
-    $conocidas = @{
-        'fcoeoabgfenejglbffodgkkbkcdhcgfn' = 'Claude'
-        'ghbmnnjooekpmoecnnnilnnbdlolhkhi' = 'Google Docs Offline'
-        'jmjflgjpcpepeafmmgdpfkogkghcpiha' = 'Edge relevant text changes'
-        'nmmhkkegccagdldgiimedpiccmgmieda' = 'Chrome Web Store Payments'
-        'dpadflhmiohjfhhaehelneimpllfbpcg' = 'TeraBox Download Assistant'
+    $fichas = @{
+        'dpadflhmiohjfhhaehelneimpllfbpcg' = @('TeraBox Download Assistant', 'PRECAUCIÓN', 'accede a todas las páginas, a las cookies y a las descargas')
+        'gkojfkhlekighikafcpjkiklfbnlmeio' = @('Hola VPN', 'PRECAUCIÓN', 'VPN gratuita que ve por dónde navegas; fue nombrada en un informe de seguridad de 2015')
+        'mjnbclmflcpookeapghfhapeffmpodij' = @('UltraSurf VPN', 'PRECAUCIÓN', 'VPN gratuita; su función Safe Browsing puede enviar a la empresa las direcciones que visitas')
+        'jplgfhpmjnbigmhklmmbgecoobifkmpa' = @('Proton VPN', 'REVISAR', 'VPN conocida: tu navegación pasa por ella cuando está activa')
+        'hnmpcagpplmpfojmgmnngilcnanddlhb' = @('Windscribe VPN', 'REVISAR', 'VPN conocida: accede a todas las páginas y tu navegación pasa por ella cuando está activa')
+        'gighmmpiobklfepjocnamgkkbiglidom' = @('AdBlock', 'REVISAR', 'bloqueador conocido: necesita acceso a todas las páginas para quitar anuncios')
+        'cjpalhdlnbpafiamejdnhcphjbkeiagm' = @('uBlock Origin', 'REVISAR', 'bloqueador conocido: necesita acceso a todas las páginas para quitar anuncios')
+        'fcoeoabgfenejglbffodgkkbkcdhcgfn' = @('Claude', 'REVISAR', 'asistente de IA: puede leer páginas y actuar en los sitios que autorices')
+        'bckjlihkmgolmgkchbpiponapgjenaoa' = @('Jungle Scout', 'REVISAR', 'herramienta para vender en Amazon: consérvala solo si la usas')
+        'amjmjholfoknokffkiolahocokcaecnc' = @('Send Anywhere for Gmail', 'REVISAR', 'trabaja dentro de Gmail y sube archivos a un servidor externo')
+        'jjphmlaoffndcnecccgemfdaaoighkel' = @('Floating for YouTube', 'REVISAR', 'aplicación antigua, sin versiones nuevas desde 2018')
+        'ghbmnnjooekpmoecnnnilnnbdlolhkhi' = @('Google Docs Offline', 'SIN ALERTAS', 'de Google: abre tus documentos sin conexión')
+        'lmjegmlicamnimmfhcmpkclmigmmcbeh' = @('Menú de aplicaciones de Drive', 'SIN ALERTAS', 'de Google: abre archivos de Drive en tus programas')
+        'nmmhkkegccagdldgiimedpiccmgmieda' = @('Chrome Web Store Payments', 'SIN ALERTAS', 'componente de Google Chrome')
+        'jmjflgjpcpepeafmmgdpfkogkghcpiha' = @('Edge relevant text changes', 'SIN ALERTAS', 'componente de Microsoft Edge')
+        'njnmbehoahcemjhhgcdfjoeancdajghp' = @('Winter Horizon', 'SIN ALERTAS', 'tema visual para Microsoft Edge')
     }
-    return $conocidas[$Id]
+    $x = $fichas[$Id]
+    if ($x) { [pscustomobject]@{ Nombre = $x[0]; Nivel = $x[1]; Razon = $x[2] } }
+}
+
+function Get-NivelPermisos {
+    # Para las extensiones que se pudieron leer: evalúa lo que piden, no lo que hacen.
+    param([string[]]$Permisos, [bool]$Amplia, [bool]$Tema)
+    if ($Tema) { return [pscustomobject]@{ Nivel = 'SIN ALERTAS'; Razon = 'tema visual' } }
+    $delicados = [ordered]@{
+        cookies = 'leer cookies de sesión'; debugger = 'controlar el navegador'; management = 'administrar otras extensiones'
+        proxy = 'desviar tu navegación'; nativeMessaging = 'comunicarse con programas del equipo'; history = 'leer el historial'
+        clipboardRead = 'leer lo que copias'; webRequest = 'ver el tráfico de las páginas'
+    }
+    $graves = @('cookies', 'debugger', 'management', 'proxy')
+    $claves = @($delicados.Keys | Where-Object { $Permisos -ccontains $_ })
+    $razones = @(); if ($Amplia) { $razones += 'puede leer todas las páginas que visitas' }
+    $razones += @($claves | ForEach-Object { "puede $($delicados[$_])" })
+    if ($razones.Count -eq 0) { return [pscustomobject]@{ Nivel = 'SIN ALERTAS'; Razon = 'no pide acceso a todas las páginas ni permisos delicados' } }
+    $nivel = 'REVISAR'
+    if ($Amplia -and @($claves | Where-Object { $graves -contains $_ }).Count -gt 0) { $nivel = 'PRECAUCIÓN' }
+    return [pscustomobject]@{ Nivel = $nivel; Razon = ($razones -join '; ') }
 }
 
 function Get-Extensiones {
@@ -1594,13 +1627,16 @@ function Get-Extensiones {
     foreach ($p in $Perfiles) {
         if ($p.Tipo -eq 'Firefox') {
             foreach ($x in @((Read-Json (Join-Path $p.Ruta 'extensions.json')).addons | Where-Object { $_.type -eq 'extension' -and $_.location -eq 'app-profile' })) {
-                [pscustomobject]@{ Navegador = $p.Navegador; Perfil = $p.Perfil; Nombre = "$($x.defaultLocale.name)"; Amplia = [bool](@($x.userPermissions.origins) -match $amplio); Leida = $true; Registrada = $true; Motivo = '' }
+                $todas = [bool](@($x.userPermissions.origins) -match $amplio)
+                $n = Get-NivelPermisos @($x.userPermissions.permissions) $todas $false
+                [pscustomobject]@{ Navegador = $p.Navegador; Perfil = $p.Perfil; Nombre = "$($x.defaultLocale.name)"; Amplia = $todas; Leida = $true; Registrada = $true; Motivo = ''; Nivel = $n.Nivel; Razon = $n.Razon }
             }
             continue
         }
         $texto = $null; $configLeida = $false
         foreach ($id in @(Get-ChildItem -LiteralPath (Join-Path $p.Ruta 'Extensions') -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^[a-p]{32}$' })) {
             $m = $null; $motivo = 'sin archivos'
+            $ficha = Get-FichaExtension $id.Name
             foreach ($version in @(Get-ChildItem -LiteralPath $id.FullName -Directory -Force -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)) {
                 $lectura = Read-Manifiesto (Join-Path $version.FullName 'manifest.json')
                 $m = $lectura.Datos
@@ -1612,17 +1648,28 @@ function Get-Extensiones {
                 $registrada = $null
                 if ($null -ne $texto) { $registrada = $texto -match ('"' + $id.Name + '"\s*:\s*\{') }
                 $nombre = $id.Name
-                $conocido = Get-NombreConocido $id.Name
-                if ($conocido) { $nombre = "$($id.Name) ($conocido)" }
-                [pscustomobject]@{ Navegador = $p.Navegador; Perfil = $p.Perfil; Nombre = $nombre; Amplia = $false; Leida = $false; Registrada = $registrada; Motivo = $motivo }
+                $nivel = 'SIN DATOS'; $razon = 'no se pudo leer y no está en la lista de extensiones conocidas'
+                if ($ficha) { $nombre = "$($ficha.Nombre) ($($id.Name))"; $nivel = $ficha.Nivel; $razon = $ficha.Razon }
+                [pscustomobject]@{ Navegador = $p.Navegador; Perfil = $p.Perfil; Nombre = $nombre; Amplia = $false; Leida = $false; Registrada = $registrada; Motivo = $motivo; Nivel = $nivel; Razon = $razon }
                 continue
             }
             $nombre = Get-NombreExtension $m $version.FullName
             if (-not $nombre) { $nombre = "sin nombre ($($id.Name))" }
             $permisos = @($m.permissions) + @($m.host_permissions) + @($m.content_scripts | ForEach-Object { $_.matches })
-            [pscustomobject]@{ Navegador = $p.Navegador; Perfil = $p.Perfil; Nombre = $nombre; Amplia = [bool]($permisos -match $amplio); Leida = $true; Registrada = $true; Motivo = '' }
+            $todas = [bool]($permisos -match $amplio)
+            $n = $ficha
+            if (-not $n) { $n = Get-NivelPermisos @($permisos | ForEach-Object { "$_" }) $todas ([bool]$m.theme) }
+            [pscustomobject]@{ Navegador = $p.Navegador; Perfil = $p.Perfil; Nombre = $nombre; Amplia = $todas; Leida = $true; Registrada = $true; Motivo = ''; Nivel = $n.Nivel; Razon = $n.Razon }
         }
     }
+}
+
+function Test-NavegadorInstalado {
+    # Si Windows no informa ningún navegador, no se puede afirmar que uno falte.
+    param([string]$Navegador, [string[]]$Instalados)
+    if (@($Instalados).Count -eq 0) { return $true }
+    $corto = $Navegador -replace '^(Google|Microsoft|Mozilla) ', ''
+    return @($Instalados | Where-Object { $_ -like "*$corto*" }).Count -gt 0
 }
 
 function Show-Navegadores {
@@ -1632,25 +1679,28 @@ function Show-Navegadores {
     Write-Linea "Instalados: $texto | predeterminado: $(Get-NavegadorPredeterminado)"
     $perfiles = @(Get-PerfilesNavegador)
     $extensiones = @(Get-Extensiones $perfiles)
+    $script:ExtensionesPrecaucion = @($extensiones | Where-Object { $_.Nivel -eq 'PRECAUCIÓN' -and (Test-NavegadorInstalado $_.Navegador $instalados) })
     $sinLeer = @($extensiones | Where-Object { -not $_.Leida })
     Write-Linea "Perfiles: $($perfiles.Count) | extensiones leídas: $($extensiones.Count - $sinLeer.Count) | sin leer: $($sinLeer.Count)"
     foreach ($p in $perfiles) {
-        $suyas = @($extensiones | Where-Object { $_.Navegador -eq $p.Navegador -and $_.Perfil -eq $p.Perfil } | Sort-Object Nombre -Unique)
+        $suyas = @($extensiones | Where-Object { $_.Navegador -eq $p.Navegador -and $_.Perfil -eq $p.Perfil } | Sort-Object @{ Expression = { @('PRECAUCIÓN', 'REVISAR', 'SIN DATOS', 'SIN ALERTAS').IndexOf($_.Nivel) } }, Nombre -Unique)
         $uso = 'sin fecha'; if ($p.Uso) { $uso = '{0:dd-MM-yyyy}' -f $p.Uso }
         $noLeidas = @($suyas | Where-Object { -not $_.Leida }).Count
         $detalle = "extensiones: $($suyas.Count - $noLeidas)"; if ($noLeidas -gt 0) { $detalle += " | sin leer: $noLeidas" }
         Write-Linea "$($p.Navegador) | perfil: $($p.Perfil) | último uso: $uso | $detalle"
+        if (-not (Test-NavegadorInstalado $p.Navegador $instalados)) { Write-Linea '    Windows no lo muestra como instalado: puede ser un resto de un navegador desinstalado.' }
         # El nombre visible puede ser el de una persona: se muestra en pantalla, pero no se guarda.
         if ($p.Etiqueta) { Write-Host "    Nombre en el navegador: $($p.Etiqueta)" }
         if ($p.Uso -and $p.Uso -lt (Get-Date).AddDays(-180)) { Write-Linea '    Sin uso hace más de 6 meses. Antes de eliminarlo, revisa si guarda favoritos o contraseñas.' 'Yellow' }
         foreach ($x in $suyas) {
-            $acceso = ''; if ($x.Amplia) { $acceso = ' | puede leer todas las páginas que visitas' }
-            if ($x.Leida) { Write-Linea "    - $($x.Nombre)$acceso" }
-            else {
+            $color = 'Gray'; if ($x.Nivel -eq 'PRECAUCIÓN') { $color = 'Red' } elseif ($x.Nivel -ne 'SIN ALERTAS') { $color = 'Yellow' }
+            Write-Linea "    [$($x.Nivel)] $($x.Nombre)" $color
+            Write-Linea "        Por qué: $($x.Razon)."
+            if (-not $x.Leida) {
                 $estado = 'puede estar activa: confírmala en el navegador'
                 if ($x.Registrada) { $estado = 'figura en la configuración: confírmala en el navegador' }
                 elseif ($x.Motivo -eq 'sin archivos' -and $x.Registrada -eq $false) { $estado = 'no figura en la configuración: puede ser un resto' }
-                Write-Linea "    - $($x.Nombre) | $($x.Motivo) | $estado"
+                Write-Linea "        Lectura: $($x.Motivo) | $estado"
             }
         }
     }
@@ -1665,6 +1715,15 @@ function Show-Navegadores {
         }
     }
     if ($extensiones.Count -gt 0) {
+        Write-Linea 'Qué significa cada nivel:'
+        foreach ($g in @(
+                @('PRECAUCIÓN', 'mucho acceso o antecedentes publicados. Quítala si no la necesitas.'),
+                @('REVISAR', 'tiene acceso importante o conviene confirmar que la usas. Consérvala solo si la reconoces.'),
+                @('SIN DATOS', 'no se pudo evaluar. Busca su nombre en el menú Extensiones; si no la reconoces, quítala.'),
+                @('SIN ALERTAS', 'no se encontraron señales de riesgo. Puedes conservarla.'))) {
+            Write-Linea "  $($g[0]) ($(@($extensiones | Where-Object { $_.Nivel -eq $g[0] }).Count)): $($g[1])"
+        }
+        Write-Linea 'Es una orientación según sus permisos y antecedentes: no prueba que una extensión sea maliciosa ni garantiza que sea segura. Puede cambiar con una actualización.'
         Write-Linea 'Cada perfil tiene sus propias extensiones. Para quitar una, abre ese navegador, cambia al perfil indicado y entra al menú Extensiones.'
     }
     Write-Linea 'Solo se revisa la cuenta de Windows actual. No se lee el historial, los favoritos ni las contraseñas.'
@@ -1713,6 +1772,11 @@ function Get-Administradores {
 }
 
 function Find-ProblemasOcultos {
+    $dudosas = @($script:ExtensionesPrecaucion | Where-Object { $_ })
+    if ($dudosas.Count -gt 0) {
+        New-Problema 'Software' "Extensiones del navegador con precaución: $(@($dudosas | ForEach-Object { "$($_.Nombre -replace ' \([a-p]{32}\)$', '') en $($_.Navegador), perfil $($_.Perfil)" }) -join '; ')" `
+            'Si no las necesitas, quítalas desde el menú Extensiones de ese perfil. El porqué está en "Navegadores, perfiles y extensiones".' 'Si una vuelve a aparecer sola, analiza el equipo con el antivirus y revisa la sincronización del navegador.'
+    }
     foreach ($x in @(@(Get-TareasAjenas) + @(Get-ServiciosAjenos) | Where-Object { $_.Dudoso })) {
         New-Problema 'Software' "Se ejecuta solo desde un lugar poco habitual: $($x.Nombre) | $($x.Ruta)" `
             'Averigua a qué programa pertenece y analiza ese archivo con el antivirus. No lo borres a mano.' 'Si nadie lo reconoce o el antivirus lo detecta, pide ayuda a un técnico y no ingreses claves en este equipo.'

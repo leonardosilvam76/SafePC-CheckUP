@@ -65,6 +65,9 @@ Si el informe dice que Windows ya no tiene soporte, no te quedes en la advertenc
 - Que no se pueda leer el `manifest.json` de una extensión no prueba que sea un resto ni que se haya eliminado: puede estar activa. Pide confirmarlo en el menú Extensiones de ese perfil.
 - Si el informe dice "acceso bloqueado", Windows negó la lectura; puede ser el antivirus protegiendo los navegadores. No intentes otra vía para leer esos archivos, no cambies permisos y no aconsejes desactivar la protección.
 - No supongas que el Escritorio está en `%USERPROFILE%\Desktop`: puede estar en OneDrive. Usa `[Environment]::GetFolderPath('Desktop')`.
+- Revisa siempre las extensiones y explica a la persona cuáles merecen precaución, cuáles debe revisar y cuáles no muestran alertas, con la razón de cada una.
+- No llames maliciosa o peligrosa a una extensión sin una fuente. Tampoco digas que es segura: di que no se encontraron alertas.
+- Antes de agregar una extensión a la lista de conocidas, verifica su identificador y sus antecedentes en internet. Si las fuentes se contradicen, dilo.
 - No borres carpetas de extensiones ni perfiles a mano. Se quitan desde el navegador, y antes hay que revisar si el perfil guarda favoritos o contraseñas.
 - No leas el historial, las contraseñas ni las cookies. No escribas en un informe el nombre visible de un perfil.
 - Prueba cualquier comando de búsqueda antes de dárselo a la persona, y no recomiendes borrar algo por una sola coincidencia de texto.
@@ -105,7 +108,7 @@ Si el informe muestra menos de 16 GB, o la persona quiere trabajar con IA:
 ## Al modificar el código
 
 - Mantén la compatibilidad con Windows PowerShell 5.1.
-- Versión actual: 1.8. En cada modificación, sube el número en `$script:Version`, `.NOTES`, `Iniciar.bat`, `Informe-Final.bat`, los dos README y este archivo, y anota el cambio en `CHANGELOG.md`. Correcciones y mejoras: 1.1, 1.2. Cambios grandes: 2.0.
+- Versión actual: 1.9. En cada modificación, sube el número en `$script:Version`, `.NOTES`, `Iniciar.bat`, `Informe-Final.bat`, los dos README y este archivo, y anota el cambio en `CHANGELOG.md`. Correcciones y mejoras: 1.1, 1.2. Cambios grandes: 2.0.
 - Guarda `SafePC-CheckUP.ps1` en UTF-8 con BOM; sin él, los acentos se ven mal.
 - Todo cambio en el equipo pasa por `Invoke-Cambio`.
 - No subas la carpeta `informes`: contiene datos del equipo.
