@@ -63,6 +63,7 @@ Si el informe dice que Windows ya no tiene soporte, no te quedes en la advertenc
 
 - Revisa todos los navegadores instalados y todos sus perfiles. Si la persona dice que no ve una extensión que aparece en el informe, probablemente está en otro perfil: indícale cuál.
 - Que no se pueda leer el `manifest.json` de una extensión no prueba que sea un resto ni que se haya eliminado: puede estar activa. Pide confirmarlo en el menú Extensiones de ese perfil.
+- Si el informe dice "acceso bloqueado", Windows negó la lectura; puede ser el antivirus protegiendo los navegadores. No intentes otra vía para leer esos archivos, no cambies permisos y no aconsejes desactivar la protección.
 - No supongas que el Escritorio está en `%USERPROFILE%\Desktop`: puede estar en OneDrive. Usa `[Environment]::GetFolderPath('Desktop')`.
 - No borres carpetas de extensiones ni perfiles a mano. Se quitan desde el navegador, y antes hay que revisar si el perfil guarda favoritos o contraseñas.
 - No leas el historial, las contraseñas ni las cookies. No escribas en un informe el nombre visible de un perfil.
@@ -104,7 +105,7 @@ Si el informe muestra menos de 16 GB, o la persona quiere trabajar con IA:
 ## Al modificar el código
 
 - Mantén la compatibilidad con Windows PowerShell 5.1.
-- Versión actual: 1.7. En cada modificación, sube el número en `$script:Version`, `.NOTES`, `Iniciar.bat`, `Informe-Final.bat`, los dos README y este archivo, y anota el cambio en `CHANGELOG.md`. Correcciones y mejoras: 1.1, 1.2. Cambios grandes: 2.0.
+- Versión actual: 1.8. En cada modificación, sube el número en `$script:Version`, `.NOTES`, `Iniciar.bat`, `Informe-Final.bat`, los dos README y este archivo, y anota el cambio en `CHANGELOG.md`. Correcciones y mejoras: 1.1, 1.2. Cambios grandes: 2.0.
 - Guarda `SafePC-CheckUP.ps1` en UTF-8 con BOM; sin él, los acentos se ven mal.
 - Todo cambio en el equipo pasa por `Invoke-Cambio`.
 - No subas la carpeta `informes`: contiene datos del equipo.

@@ -12,7 +12,7 @@
 .PARAMETER InformeFinal
     Después de reiniciar, completa el informe final con el tiempo de arranque. No cambia nada.
 .NOTES
-    Versión 1.7 (diciembre de 2026). Los cambios de cada versión están en CHANGELOG.md.
+    Versión 1.8 (diciembre de 2026). Los cambios de cada versión están en CHANGELOG.md.
     Copyright (c) 2026 Leonardo César Silva Muñoz (github.com/leonardosilvam76).
     Licencia MIT. Consulta el archivo LICENSE.
 #>
@@ -29,7 +29,7 @@ if ("$($ExecutionContext.SessionState.LanguageMode)" -ne 'FullLanguage') {
     return
 }
 
-$script:Version = '1.7'
+$script:Version = '1.8'
 $script:ModoSoloRevisar = [bool]$SoloRevisar
 $script:Informe = New-Object 'System.Collections.Generic.List[string]'
 $script:Cambios = New-Object 'System.Collections.Generic.List[object]'
@@ -1547,12 +1547,43 @@ function Get-NombreExtension {
 
 function Get-TextoPerfil {
     # Configuración del perfil: solo se usa para saber si una extensión sigue registrada.
+    # Devuelve $null si no pudo leer los dos archivos: en ese caso no se puede afirmar que falte.
     param([string]$Ruta)
     $texto = ''
     foreach ($a in 'Preferences', 'Secure Preferences') {
-        try { $texto += Get-Content -LiteralPath (Join-Path $Ruta $a) -Raw -Encoding UTF8 -ErrorAction Stop } catch { }
+        $archivo = Join-Path $Ruta $a
+        if (-not (Test-Path -LiteralPath $archivo)) { continue }
+        try { $texto += Get-Content -LiteralPath $archivo -Raw -Encoding UTF8 -ErrorAction Stop } catch { return $null }
     }
+    if (-not $texto) { return $null }
     return $texto
+}
+
+function Read-Manifiesto {
+    # Distingue por qué no se pudo leer. Si el acceso está bloqueado, no intenta otra vía.
+    param([string]$Ruta)
+    if (-not (Test-Path -LiteralPath $Ruta)) { return [pscustomobject]@{ Datos = $null; Motivo = 'sin archivos' } }
+    try { $texto = Get-Content -LiteralPath $Ruta -Raw -Encoding UTF8 -ErrorAction Stop }
+    catch {
+        $motivo = 'no se pudo abrir'
+        if ($_.Exception -is [UnauthorizedAccessException] -or $_.Exception.InnerException -is [UnauthorizedAccessException]) { $motivo = 'acceso bloqueado' }
+        return [pscustomobject]@{ Datos = $null; Motivo = $motivo }
+    }
+    try { return [pscustomobject]@{ Datos = ($texto | ConvertFrom-Json); Motivo = '' } }
+    catch { return [pscustomobject]@{ Datos = $null; Motivo = 'formato no reconocido' } }
+}
+
+function Get-NombreConocido {
+    # Extensiones frecuentes, para reconocerlas aunque no se puedan leer.
+    param([string]$Id)
+    $conocidas = @{
+        'fcoeoabgfenejglbffodgkkbkcdhcgfn' = 'Claude'
+        'ghbmnnjooekpmoecnnnilnnbdlolhkhi' = 'Google Docs Offline'
+        'jmjflgjpcpepeafmmgdpfkogkghcpiha' = 'Edge relevant text changes'
+        'nmmhkkegccagdldgiimedpiccmgmieda' = 'Chrome Web Store Payments'
+        'dpadflhmiohjfhhaehelneimpllfbpcg' = 'TeraBox Download Assistant'
+    }
+    return $conocidas[$Id]
 }
 
 function Get-Extensiones {
@@ -1563,26 +1594,33 @@ function Get-Extensiones {
     foreach ($p in $Perfiles) {
         if ($p.Tipo -eq 'Firefox') {
             foreach ($x in @((Read-Json (Join-Path $p.Ruta 'extensions.json')).addons | Where-Object { $_.type -eq 'extension' -and $_.location -eq 'app-profile' })) {
-                [pscustomobject]@{ Navegador = $p.Navegador; Perfil = $p.Perfil; Nombre = "$($x.defaultLocale.name)"; Amplia = [bool](@($x.userPermissions.origins) -match $amplio); Leida = $true; Registrada = $true }
+                [pscustomobject]@{ Navegador = $p.Navegador; Perfil = $p.Perfil; Nombre = "$($x.defaultLocale.name)"; Amplia = [bool](@($x.userPermissions.origins) -match $amplio); Leida = $true; Registrada = $true; Motivo = '' }
             }
             continue
         }
-        $texto = $null
+        $texto = $null; $configLeida = $false
         foreach ($id in @(Get-ChildItem -LiteralPath (Join-Path $p.Ruta 'Extensions') -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^[a-p]{32}$' })) {
-            $m = $null
+            $m = $null; $motivo = 'sin archivos'
             foreach ($version in @(Get-ChildItem -LiteralPath $id.FullName -Directory -Force -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)) {
-                $m = Read-Json (Join-Path $version.FullName 'manifest.json')
+                $lectura = Read-Manifiesto (Join-Path $version.FullName 'manifest.json')
+                $m = $lectura.Datos
                 if ($m) { break }
+                if ($lectura.Motivo -ne 'sin archivos') { $motivo = $lectura.Motivo }
             }
             if (-not $m) {
-                if ($null -eq $texto) { $texto = Get-TextoPerfil $p.Ruta }
-                [pscustomobject]@{ Navegador = $p.Navegador; Perfil = $p.Perfil; Nombre = $id.Name; Amplia = $false; Leida = $false; Registrada = ($texto -match ('"' + $id.Name + '"\s*:\s*\{')) }
+                if (-not $configLeida) { $texto = Get-TextoPerfil $p.Ruta; $configLeida = $true }
+                $registrada = $null
+                if ($null -ne $texto) { $registrada = $texto -match ('"' + $id.Name + '"\s*:\s*\{') }
+                $nombre = $id.Name
+                $conocido = Get-NombreConocido $id.Name
+                if ($conocido) { $nombre = "$($id.Name) ($conocido)" }
+                [pscustomobject]@{ Navegador = $p.Navegador; Perfil = $p.Perfil; Nombre = $nombre; Amplia = $false; Leida = $false; Registrada = $registrada; Motivo = $motivo }
                 continue
             }
             $nombre = Get-NombreExtension $m $version.FullName
             if (-not $nombre) { $nombre = "sin nombre ($($id.Name))" }
             $permisos = @($m.permissions) + @($m.host_permissions) + @($m.content_scripts | ForEach-Object { $_.matches })
-            [pscustomobject]@{ Navegador = $p.Navegador; Perfil = $p.Perfil; Nombre = $nombre; Amplia = [bool]($permisos -match $amplio); Leida = $true; Registrada = $true }
+            [pscustomobject]@{ Navegador = $p.Navegador; Perfil = $p.Perfil; Nombre = $nombre; Amplia = [bool]($permisos -match $amplio); Leida = $true; Registrada = $true; Motivo = '' }
         }
     }
 }
@@ -1609,8 +1647,10 @@ function Show-Navegadores {
             $acceso = ''; if ($x.Amplia) { $acceso = ' | puede leer todas las páginas que visitas' }
             if ($x.Leida) { Write-Linea "    - $($x.Nombre)$acceso" }
             else {
-                $estado = 'no figura en la configuración: puede ser un resto'; if ($x.Registrada) { $estado = 'figura en la configuración: confírmala en el navegador' }
-                Write-Linea "    - No se pudo leer: $($x.Nombre) | $estado"
+                $estado = 'puede estar activa: confírmala en el navegador'
+                if ($x.Registrada) { $estado = 'figura en la configuración: confírmala en el navegador' }
+                elseif ($x.Motivo -eq 'sin archivos' -and $x.Registrada -eq $false) { $estado = 'no figura en la configuración: puede ser un resto' }
+                Write-Linea "    - $($x.Nombre) | $($x.Motivo) | $estado"
             }
         }
     }
@@ -1619,7 +1659,10 @@ function Show-Navegadores {
         if (@($perfiles | Where-Object { $_.Navegador -like "*$corto*" -or $n -like "*$($_.Navegador)*" }).Count -eq 0) { Write-Linea "$n | no se encontraron perfiles en esta cuenta de Windows, o esta herramienta no sabe leerlos." }
     }
     if ($sinLeer.Count -gt 0) {
-        Write-Linea 'Hay extensiones que no se pudieron leer: esta lista puede estar incompleta. Confirma en el menú Extensiones de cada perfil.' 'Yellow'
+        Write-Linea 'Hay extensiones que no se pudieron leer. No las borres por aparecer aquí: confírmalas en el menú Extensiones de cada perfil.' 'Yellow'
+        if (@($sinLeer | Where-Object { $_.Motivo -eq 'acceso bloqueado' }).Count -gt 0) {
+            Write-Linea 'Acceso bloqueado: Windows negó la lectura. Puede ser el antivirus protegiendo los navegadores. No desactives esa protección para completar esta lista.'
+        }
     }
     if ($extensiones.Count -gt 0) {
         Write-Linea 'Cada perfil tiene sus propias extensiones. Para quitar una, abre ese navegador, cambia al perfil indicado y entra al menú Extensiones.'

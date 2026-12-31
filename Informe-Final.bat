@@ -3,7 +3,7 @@ rem Completa el informe final despues de reiniciar. No cambia nada en el equipo.
 cd /d "%~dp0"
 powershell.exe -NoProfile -Command "if ($PSVersionTable.PSVersion -lt [version]'5.1') { exit 1 }" >nul 2>&1
 if errorlevel 1 (
-  echo SafePC-CheckUP 1.7 necesita Windows PowerShell 5.1, incluido en Windows 10 1607 o posterior y en Windows 11.
+  echo SafePC-CheckUP 1.8 necesita Windows PowerShell 5.1, incluido en Windows 10 1607 o posterior y en Windows 11.
   echo No esta disponible en este equipo. No se cambio nada.
   pause
   exit /b 1

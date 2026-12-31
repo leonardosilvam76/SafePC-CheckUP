@@ -2,6 +2,15 @@
 
 Correcciones y mejoras suben el segundo número (1.1, 1.2). Los cambios grandes suben el primero (2.0).
 
+## 1.8 (diciembre de 2026)
+
+Explica por qué no se pudo leer una extensión.
+
+- Corrige un error: la versión 1.7 decía "puede ser un resto" de extensiones activas cuando el acceso a sus archivos estaba bloqueado.
+- Ahora indica el motivo: acceso bloqueado, archivo que no se pudo abrir, formato no reconocido o carpeta sin archivos. Solo habla de un posible resto si la carpeta no tiene archivos y tampoco figura en la configuración.
+- Si el acceso está bloqueado, el programa no intenta saltarse la protección y aconseja no desactivarla.
+- Reconoce por su identificador algunas extensiones frecuentes, aunque no pueda leerlas.
+
 ## 1.7 (diciembre de 2026)
 
 Corrección de la lista de extensiones y primera versión preparada para publicarse.
